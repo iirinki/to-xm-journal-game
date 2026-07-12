@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>To XM - 致小满</title>
+  <style>
+    html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#eeeae3}
+    #cover{position:fixed;inset:0;min-width:960px;min-height:620px;background:url("chapter-wall-assets/official-cover.png") center/cover no-repeat;z-index:1}
+    #start{position:absolute;left:46.7%;top:66.1%;width:7.8%;height:6.4%;border:0;border-radius:28px;background:transparent;cursor:pointer;transition:box-shadow .2s ease,transform .2s ease}
+    #start:hover{box-shadow:0 0 0 3px rgba(71,53,48,.18);transform:scale(1.04)}
+    #game{display:none;width:100%;height:100%;border:0;background:#eeeae3}
+  </style>
+</head>
+<body>
+  <main id="cover"><button id="start" type="button" aria-label="开始游戏"></button></main>
+  <iframe id="game" name="" title="To XM - 致小满"></iframe>
+  <script>
+    // Opening the home page always starts a completely new playthrough.
+    for(let i=localStorage.length-1;i>=0;i--){
+      const key=localStorage.key(i);
+      if(key && key.startsWith('to-xm-') && key!=='to-xm-bgm-state-v2') localStorage.removeItem(key);
+    }
+    document.querySelector('#start').addEventListener('click',()=>{
+      const game=document.querySelector('#game');
+      const run='toxm-run-'+Date.now();
+      game.name=run;
+      game.src='chapter-wall.html?run='+encodeURIComponent(run);
+      game.style.display='block';
+      document.querySelector('#cover').remove();
+      window.__toXmStartMusic?.();
+    });
+  </script>
+  <script src="global-music.js"></script>
+</body>
+</html>

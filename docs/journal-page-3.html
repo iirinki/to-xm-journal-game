@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5" />
+  <title>To XM 致小满 · 第三页</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff;color:#3b302b}
+    body{font-family:"KaiTi","STKaiti","FangSong",serif;user-select:none;-webkit-user-select:none}
+    button{font:inherit;color:inherit}
+    #game{width:100%;height:100%;display:grid;place-items:center;background:#fff}
+    #scene{position:relative;width:min(100vw,177.777vh);height:min(100vh,56.25vw);aspect-ratio:16/9;overflow:hidden;background:#fff;animation:wake .8s ease both}
+    .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+    #bagBtn{position:absolute;z-index:10;right:7.4%;bottom:3.5%;width:9.2%;height:14%;border:0;background:transparent;cursor:pointer;border-radius:18px}
+    #bagBtn:focus-visible{outline:2px dashed rgba(70,95,73,.8);outline-offset:4px}
+    #inventory{position:absolute;z-index:30;right:5%;bottom:7%;width:min(32%,420px);aspect-ratio:.79;background:url("chapter-wall-assets/page3-inventory.png") center / contain no-repeat;filter:drop-shadow(0 18px 22px rgba(42,28,20,.35));opacity:0;transform:scale(.82) translateY(26px);pointer-events:none;transition:opacity .38s ease,transform .46s cubic-bezier(.2,.8,.22,1)}
+    #inventory.open{opacity:1;transform:scale(1) translateY(0);pointer-events:auto}
+    .item{position:absolute;z-index:34;border:0;background-color:transparent;background-size:contain;background-position:center;background-repeat:no-repeat;cursor:grab;filter:drop-shadow(0 7px 5px rgba(33,22,16,.2));touch-action:none}
+    .item:active{cursor:grabbing}
+    .item.used{opacity:.35;pointer-events:none}
+    #item-bed{left:15%;top:55%;width:39%;height:20%;background-image:url("chapter-wall-assets/page3-bed.jpg")}
+    #item-shelf{left:34%;top:36%;width:34%;height:14%;background-image:url("chapter-wall-assets/page3-shelf.jpg")}
+    #item-desk{left:56%;top:50%;width:30%;height:25%;background-image:url("chapter-wall-assets/page3-desk.jpg")}
+    .placed{position:absolute;z-index:8;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 6px 4px rgba(32,24,19,.18));animation:stick .42s ease both}
+    .ghost{position:fixed;z-index:100;width:150px;height:100px;background-size:contain;background-position:center;background-repeat:no-repeat;pointer-events:none;filter:drop-shadow(0 16px 12px rgba(31,22,17,.3));transform:translate(-50%,-50%) rotate(var(--r,0deg));display:none}
+    #saveBtn{position:absolute;z-index:40;right:8%;bottom:8%;border:0;padding:10px 18px;background:rgba(244,238,224,.93);color:#7d4246;box-shadow:0 7px 15px rgba(50,36,30,.18);cursor:pointer;opacity:0;transform:translateY(18px) rotate(1deg);pointer-events:none;transition:opacity .65s ease,transform .65s ease}
+    #saveBtn.visible{opacity:1;transform:translateY(0) rotate(1deg);pointer-events:auto}
+    #chapter4{position:absolute;inset:0;z-index:45;display:grid;place-items:center;background:#fff;opacity:0;pointer-events:none;transition:opacity 1s ease}
+    #chapter4.show{opacity:1;pointer-events:auto}
+    #chapter4 .cover{width:100%;height:100%;background:url("chapter-wall-assets/page-04.jpg") center / contain no-repeat}
+    #wipe{position:absolute;z-index:44;inset:0;background:#fff;opacity:0;filter:blur(20px);pointer-events:none;transition:opacity 1s ease,filter 1s ease}
+    #wipe.on{opacity:1;filter:blur(0)}
+    @keyframes wake{from{opacity:.35;filter:blur(7px)}to{opacity:1;filter:blur(0)}}
+    @keyframes stick{0%{opacity:.55;transform:scale(1.18) rotate(4deg)}70%{transform:scale(.96) rotate(-1deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+  </style>
+</head>
+<body>
+  <main id="game">
+    <section id="scene" aria-label="第三页互动手账">
+      <img class="bg" src="chapter-wall-assets/journal-page-3-main.jpg" alt="第三页手账主页面" draggable="false">
+      <button id="bagBtn" aria-label="打开绿色小背包"></button>
+      <div id="placedLayer"></div>
+      <div id="inventory" aria-label="家具背包栏">
+        <button class="item" id="item-bed" data-type="bed" aria-label="床"></button>
+        <button class="item" id="item-shelf" data-type="shelf" aria-label="小柜墙面装饰"></button>
+        <button class="item" id="item-desk" data-type="desk" aria-label="桌椅"></button>
+      </div>
+      <button id="saveBtn">保存，进入下一页</button>
+      <div id="wipe"></div>
+      <div id="chapter4"><div class="cover" aria-label="第四章封面"></div></div>
+      <div class="ghost" id="ghost"></div>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const KEY='to-xm-journal-page-3-v1-'+(new URLSearchParams(location.search).get('run')||window.name||'standalone');
+      const $=s=>document.querySelector(s);
+      const scene=$('#scene'), inventory=$('#inventory'), ghost=$('#ghost'), placedLayer=$('#placedLayer'), saveBtn=$('#saveBtn');
+      const sizes={bed:{w:.13,h:.105},shelf:{w:.115,h:.065},desk:{w:.13,h:.105}};
+      const asset=type=>`url("chapter-wall-assets/page3-${type}.jpg")`;
+      let state={placed:{}};
+      try{state={...state,...(JSON.parse(localStorage.getItem(KEY)||'{}'))}}catch{}
+      let drag=null;
+      const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+      function pt(e){const r=scene.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}}
+      function render(){
+        placedLayer.innerHTML='';
+        for(const type of Object.keys(sizes)){
+          $(`#item-${type}`)?.classList.toggle('used',!!state.placed[type]);
+          if(!state.placed[type])continue;
+          const z=state.placed[type], size=sizes[type];
+          if(typeof z.x!=='number'||typeof z.y!=='number'){delete state.placed[type];continue}
+          const el=document.createElement('div');
+          el.className='placed';
+          el.style.left=(z.x*100)+'%';el.style.top=(z.y*100)+'%';el.style.width=(size.w*100)+'%';el.style.height=(size.h*100)+'%';
+          el.style.backgroundImage=asset(type);
+          placedLayer.appendChild(el);
+        }
+        saveBtn.classList.toggle('visible',Object.keys(state.placed).length===3);
+      }
+      function openBag(){inventory.classList.toggle('open')}
+      function startDrag(type,e){
+        if(state.placed[type])return;
+        e.preventDefault(); drag={type,startX:e.clientX,startY:e.clientY};
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        ghost.style.display='block'; ghost.style.width=(type==='bed'?170:type==='shelf'?135:145)+'px'; ghost.style.height=(type==='bed'?95:type==='shelf'?64:115)+'px';
+        ghost.style.backgroundImage=asset(type);
+        move(e); inventory.classList.remove('open');
+      }
+      function move(e){
+        if(!drag)return;
+        ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
+        ghost.style.setProperty('--r',`${Math.max(-7,Math.min(7,(e.movementX||0)*.35))}deg`);
+      }
+      function end(e){
+        if(!drag)return;
+        const p=pt(e), type=drag.type, size=sizes[type]; drag=null; ghost.style.display='none';
+        state.placed[type]={x:Math.max(0,Math.min(1-size.w,p.x-size.w/2)),y:Math.max(0,Math.min(1-size.h,p.y-size.h/2))};
+        save();render();
+      }
+      $('#bagBtn').onclick=openBag;
+      document.querySelectorAll('.item').forEach(btn=>btn.addEventListener('pointerdown',e=>startDrag(btn.dataset.type,e)));
+      document.addEventListener('pointermove',move); document.addEventListener('pointerup',end);
+      saveBtn.onclick=()=>{save();$('#wipe').classList.add('on');setTimeout(()=>{const run=new URLSearchParams(location.search).get('run');location.href='chapter-transition.html?chapter=4'+(run?'&run='+encodeURIComponent(run):'')},900)};
+      render();
+    })();
+  </script>
+</body>
+</html>

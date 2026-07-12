@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
+  <title>To XM - 章节封面</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#fff}
+    main{position:fixed;inset:0;display:grid;place-items:center;background:#fff;opacity:0;filter:blur(12px);transform:scale(1.025);transition:opacity 1.05s ease,filter 1.05s ease,transform 1.35s ease}
+    main.show{opacity:1;filter:blur(0);transform:scale(1)}
+    main.leave{opacity:0;filter:blur(12px);transform:scale(.985)}
+    img{display:block;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none;user-select:none}
+    .wash{position:absolute;inset:0;pointer-events:none;background:rgba(255,255,255,0);transition:background .85s ease}
+    main.leave .wash{background:rgba(255,255,255,.84)}
+    @media(prefers-reduced-motion:reduce){main{transition-duration:.15s;filter:none;transform:none}main.show,main.leave{filter:none;transform:none}}
+  </style>
+</head>
+<body>
+  <main id="cover" aria-label="下一章封面">
+    <img id="coverImage" alt="章节封面">
+    <i class="wash" aria-hidden="true"></i>
+  </main>
+  <script>
+    (()=>{
+      const params=new URLSearchParams(location.search);
+      const requested=Number(params.get('chapter'));
+      const chapter=[2,3,4].includes(requested)?requested:2;
+      const run=params.get('run');
+      const cover=document.querySelector('#cover');
+      const image=document.querySelector('#coverImage');
+      image.src=`chapter-wall-assets/page-0${chapter}.jpg`;
+      image.alt=`第 ${chapter} 章封面`;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>cover.classList.add('show')));
+      setTimeout(()=>cover.classList.add('leave'),2300);
+      setTimeout(()=>{
+        const query=run?`?run=${encodeURIComponent(run)}`:'';
+        location.href=`journal-page-${chapter}.html${query}`;
+      },3150);
+    })();
+  </script>
+</body>
+</html>

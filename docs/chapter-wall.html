@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>To XM · 八页手账</title>
+  <style>
+    :root { --ink:#382b25; --red:#80272d; --paper:#d6c7af; --thread:#76564a; }
+    * { box-sizing: border-box; }
+    body { margin:0; min-width:1080px; overflow-x:auto; background:#385f62; font-family:"Comic Sans MS","Segoe Print",cursive; }
+    .wall {
+      position:relative; width:100vw; min-width:1280px; height:100vh; min-height:720px; overflow:hidden;
+      background-image:url("chapter-wall-assets/wallpaper-brown.jpg");
+      background-size:cover; background-position:center; color:var(--ink);
+    }
+    .wall::after { display:none; }
+    .top { position:absolute; z-index:8; inset:0 0 auto; height:78px; display:flex; justify-content:space-between; align-items:center; padding:20px 30px; }
+    .icon { appearance:none; border:0; background:transparent; color:#2a2020; font:34px/1 "Comic Sans MS",cursive; cursor:pointer; filter:drop-shadow(0 1px 0 rgba(255,255,255,.6)); }
+    .menu { font-size:37px; letter-spacing:-5px; transform:rotate(-3deg); }
+    .subtitle { display:none; }
+    .threads { display:none; }
+    .rope { display:none; }
+    .rope-a { left:13%; top:35%; width:24%; transform:rotate(18deg); background-position:center 46%; }
+    .rope-b { left:31%; top:37%; width:25%; transform:rotate(-17deg); background-position:center 51%; }
+    .rope-c { left:50%; top:35%; width:25%; transform:rotate(15deg); background-position:center 48%; }
+    .rope-d { left:65%; top:45%; width:25%; transform:rotate(-20deg); background-position:center 50%; }
+    .rope-e { left:20%; top:71%; width:27%; transform:rotate(-9deg); background-position:center 47%; }
+    .rope-f { left:47%; top:71%; width:29%; transform:rotate(9deg); background-position:center 52%; }
+    .chapter {
+      position:absolute; z-index:3; width:276px; height:168px; border:0; padding:0; background:transparent; cursor:pointer;
+      transform:rotate(var(--tilt)); transition:transform .22s ease, filter .22s ease; filter:drop-shadow(0 9px 8px rgba(22,32,31,.20));
+    }
+    .chapter:hover:not(.locked) { transform:rotate(var(--tilt)) translateY(-9px) scale(1.025); filter:drop-shadow(0 15px 11px rgba(22,32,31,.25)); }
+    .pulp { display:block; position:relative; width:100%; height:100%; overflow:hidden; border:1px solid rgba(77,60,49,.54); background:url("chapter-wall-assets/paper-grid.jpg") center / cover; box-shadow:0 6px 9px rgba(21,11,7,.44), inset 0 0 0 1px rgba(255,255,255,.24); }
+    .pulp::after { content:""; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 16px rgba(60,41,28,.12); }
+    .cover { position:relative; z-index:1; display:block; width:100%; height:100%; object-fit:cover; object-position:left 23%; mix-blend-mode:multiply; opacity:.94; background:transparent; transform:scale(1.32); transform-origin:left center; }
+    .chapter::before { display:none; }
+    .chapter::after { display:none; }
+    .state { position:absolute; z-index:5; left:18px; bottom:17px; display:flex; align-items:center; gap:7px; padding:5px 9px; color:#4c2b2b; font-size:16px; background:rgba(246,242,236,.7); border-radius:3px; }
+    .state b { font-size:23px; font-weight:400; line-height:1; }
+    .locked .cover { opacity:.64; filter:saturate(.62) brightness(1.06); }
+    .locked .veil { position:absolute; inset:0; background:rgba(232,231,226,.34); z-index:4; }
+    .locked .state { color:#514341; left:auto; right:16px; background:rgba(244,240,234,.6); }
+    .locked { cursor:not-allowed; }
+    .p1 { left:3%; top:15%; --tilt:-4deg; } .p2 { left:13%; top:53%; --tilt:3deg; } .p3 { left:27%; top:19%; --tilt:-2deg; }
+    .p4 { left:39%; top:53%; --tilt:4deg; } .p5 { left:51%; top:16%; --tilt:3deg; } .p6 { left:63%; top:54%; --tilt:-3deg; }
+    .p7 { left:73%; top:18%; --tilt:2deg; } .p8 { left:79%; top:55%; --tilt:-4deg; }
+    .chapter .num { position:absolute; z-index:5; top:14px; left:15px; width:26px; height:26px; display:grid; place-items:center; border-radius:50%; background:#87353a; color:#fff8ef; font:15px/1 Arial,sans-serif; box-shadow:0 1px 0 rgba(255,255,255,.5); }
+    dialog { width:min(920px,92vw); max-width:920px; height:auto; max-height:86vh; margin:auto; border:0; padding:0; background:transparent; overflow:visible; }
+    dialog[open] { animation:previewFadeIn .48s ease-out both; }
+    dialog::backdrop { background:rgba(35,25,22,.52); backdrop-filter:blur(4px); }
+    .modal-paper { position:relative; width:100%; height:auto; padding:0; background:transparent; box-shadow:0 20px 55px rgba(24,14,10,.38); border:0; overflow:visible; }
+    .modal-paper img { width:100%; height:auto; max-height:86vh; object-fit:contain; object-position:center; background:transparent; display:block; }
+    .modal-row { display:none; }
+    .close { position:absolute; z-index:5; right:2.3%; top:3.7%; width:7%; height:8%; min-width:44px; min-height:44px; border:0; padding:0; color:transparent; background:transparent; box-shadow:none; cursor:pointer; font-size:0; }
+    .close:hover { background:rgba(255,255,255,.08); }
+    .page-transition { position:fixed; z-index:999; inset:0; background:transparent; visibility:hidden; overflow:hidden; pointer-events:none; }
+    .page-transition::before { content:""; position:absolute; left:50%; top:50%; width:108vw; height:94vh; border-radius:50%; transform:translate(-50%,-50%) scale(1.12); box-shadow:0 0 0 120vmax #fff; filter:blur(26px); }
+    .page-transition.active { visibility:visible; }
+    .page-transition.active::before { animation:softEdgeClose 1.2s cubic-bezier(.55,.08,.35,1) forwards; }
+    @keyframes previewFadeIn { from { opacity:0; transform:scale(.975); } to { opacity:1; transform:scale(1); } }
+    @keyframes softEdgeClose { from { transform:translate(-50%,-50%) scale(1.12); } to { transform:translate(-50%,-50%) scale(.015); } }
+    @media (max-width:1400px) { .chapter { transform:scale(.82) rotate(var(--tilt)); transform-origin:top left; } .chapter:hover:not(.locked) { transform:scale(.84) rotate(var(--tilt)) translateY(-9px); } }
+    /* User-approved final artwork: keep the finished wall intact and add interaction above it. */
+    .wall { background:url("chapter-wall-assets/chapter-wall-final.jpg") center / cover no-repeat; animation:wallBreathe 8s ease-in-out infinite alternate; }
+    .wall > .top, .wall > .threads, .wall > .rope { display:none; }
+    .wall > .chapter { display:block; background:transparent; filter:none; box-shadow:none; }
+    .wall > .chapter .pulp, .wall > .chapter .state, .wall > .chapter .num, .wall > .chapter .veil { display:none!important; }
+    .wall > .chapter.locked { cursor:pointer; }
+    .wall > .chapter:hover { transform:rotate(var(--tilt)) translateY(-4px) scale(1.01); }
+    @keyframes wallBreathe { from { background-size:100% auto; } to { background-size:102.2% auto; } }
+    .return-home { position:absolute; z-index:20; left:25px; top:22px; width:46px; height:46px; border:0; background:rgba(255,250,241,.82); color:#4a2928; border-radius:12px; box-shadow:0 3px 10px rgba(38,17,12,.28); font:31px/1 "Comic Sans MS",cursive; cursor:pointer; transition:transform .18s ease, background .18s ease; }
+    .return-home:hover { transform:translateY(-3px) rotate(-4deg); background:#fffaf1; }
+    .first-hotspot { position:absolute; z-index:15; left:4.7%; top:13.2%; width:18.7%; height:22.5%; border:0; padding:0; background:transparent; cursor:pointer; border-radius:5px; }
+    .first-hotspot::after { content:""; position:absolute; inset:-7px; border:2px dashed rgba(255,246,224,.82); border-radius:8px; opacity:.32; animation:firstPulse 2.4s ease-in-out infinite; pointer-events:none; }
+    .first-hotspot:hover::after { opacity:1; }
+    @keyframes firstPulse { 0%,100% { transform:scale(.98); opacity:.22; } 50% { transform:scale(1.03); opacity:.72; } }
+  </style>
+</head>
+<body>
+  <main class="wall" aria-label="八页手账选择墙">
+    <header class="top"><button class="icon" title="返回首页">⌂</button><span class="subtitle" aria-label="To XM·致小满"></span><button class="icon menu" title="菜单">☰</button></header>
+    <svg class="threads" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+      <defs><filter id="ropeTexture"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="1.2"/></filter></defs>
+      <path class="thread-shadow" d="M145 280 C250 405, 240 520, 365 610 S570 410, 600 300 S790 650, 820 625 S965 340, 970 300 S1115 635, 1160 630 S1310 360, 1345 335"/>
+      <path class="thread" d="M145 280 C250 405, 240 520, 365 610 S570 410, 600 300 S790 650, 820 625 S965 340, 970 300 S1115 635, 1160 630 S1310 360, 1345 335"/>
+      <path class="thread-shadow" d="M130 325 C300 245, 400 205, 510 305 S800 200, 890 235 S1110 225, 1245 365"/>
+      <path class="thread" d="M130 325 C300 245, 400 205, 510 305 S800 200, 890 235 S1110 225, 1245 365"/>
+    </svg>
+    <button class="return-home" id="returnHome" aria-label="返回封面">⌂</button>
+    <button class="first-hotspot" id="firstHotspot" aria-label="打开第 1 页"></button>
+    <i class="rope rope-a"></i><i class="rope rope-b"></i><i class="rope rope-c"></i>
+    <i class="rope rope-d"></i><i class="rope rope-e"></i><i class="rope rope-f"></i>
+    <button class="chapter p1" data-page="1" aria-label="打开第 1 页"><span class="num">1</span><span class="pulp"><img class="cover" src="chapter-wall-assets/page-01.jpg" alt="第 1 页封面"></span><span class="state"><b>✉</b>打开</span></button>
+    <button class="chapter p2 locked" data-page="2" aria-label="第 2 页未解锁"><span class="num">2</span><span class="pulp"><img class="cover" src="chapter-wall-assets/page-02.jpg" alt="第 2 页封面"></span><i class="veil"></i><span class="state"><b>♧</b>锁定</span></button>
+    <button class="chapter p3 locked" data-page="3" aria-label="第 3 页未解锁"><span class="num">3</span><span class="pulp"><img class="cover" src="chapter-wall-assets/page-03.jpg" alt="第 3 页封面"></span><i class="veil"></i><span class="state"><b>♧</b>锁定</span></button>
+    <button class="chapter p4 locked" data-page="4" aria-label="第 4 页未解锁"><span class="num">4</span><span class="pulp"><img class="cover" src="chapter-wall-assets/page-04.jpg" alt="第 4 页封面"></span><i class="veil"></i><span class="state"><b>♧</b>锁定</span></button>
+    <button class="chapter p5 locked" data-page="5" aria-label="第 5 页未解锁"><span class="num">5</span><span class="pulp"><img class="cover" src="chapter-wall-assets/page-05.jpg" alt="第 5 页封面"></span><i class="veil"></i><span class="state"><b>♧</b>锁定</span></button>
+    <button class="chapter p6 locked" data-page="6" aria-label="第 6 页未解锁"><span class="num">6</span><span class="pulp"><img class="cover" src="chapter-wall-assets/page-06.jpg" alt="第 6 页封面"></span><i class="veil"></i><span class="state"><b>♧</b>锁定</span></button>
+    <button class="chapter p7 locked" data-page="7" aria-label="第 7 页未解锁"><span class="num">7</span><span class="pulp"><img class="cover" src="chapter-wall-assets/page-07.jpg" alt="第 7 页封面"></span><i class="veil"></i><span class="state"><b>♧</b>锁定</span></button>
+    <button class="chapter p8 locked" data-page="8" aria-label="第 8 页未解锁"><span class="num">8</span><span class="pulp"><img class="cover" src="chapter-wall-assets/page-08.jpg" alt="第 8 页封面"></span><i class="veil"></i><span class="state"><b>♧</b>锁定</span></button>
+  </main>
+  <dialog id="pageDialog"><section class="modal-paper"><button class="close" aria-label="关闭">×</button><img id="modalImage" alt="手账页面"><div class="modal-row"><span id="modalCopy">完成这一页的任务后，开启下一页</span></div></section></dialog>
+  <div class="page-transition" id="pageTransition" aria-hidden="true"></div>
+  <script>
+    const pages = [...document.querySelectorAll('.chapter')]; const dialog = document.querySelector('#pageDialog');
+    const image = document.querySelector('#modalImage');
+    let pendingNavigation = null;
+    let pendingFade = null;
+    const transitionLayer = document.querySelector('#pageTransition');
+    function previewThenOpen(page, previewSrc) {
+      clearTimeout(pendingNavigation);
+      clearTimeout(pendingFade);
+      transitionLayer.classList.remove('active');
+      image.src = previewSrc;
+      dialog.showModal();
+      pendingFade = setTimeout(()=>{
+        transitionLayer.classList.add('active');
+      }, 850);
+      pendingNavigation = setTimeout(()=>{
+        const target = page === 2 ? 'journal-page-2.html' : page === 3 ? 'journal-page-3.html' : page === 4 ? 'journal-page-4.html' : page >= 5 ? `journal-page-${page}.html` : 'journal-page.html';
+        const run = new URLSearchParams(location.search).get('run');
+        window.location.href = target + (run ? `?run=${encodeURIComponent(run)}` : '');
+      }, 2050);
+    }
+    pages.forEach(button=>button.addEventListener('click',()=>{
+      const page=Number(button.dataset.page);
+      previewThenOpen(page, `chapter-wall-assets/page-0${page}.jpg`);
+    }));
+    document.querySelector('#firstHotspot').addEventListener('click',()=>{
+      previewThenOpen(1, 'chapter-wall-assets/page-detail-01.jpg');
+    });
+    document.querySelector('#returnHome').addEventListener('click',()=>{ window.top.location.href='cover.html'; });
+    document.querySelector('.close').onclick=()=>{
+      clearTimeout(pendingNavigation);
+      clearTimeout(pendingFade);
+      pendingNavigation = null;
+      pendingFade = null;
+      transitionLayer.classList.remove('active');
+      dialog.close();
+    };
+  </script>
+  <script>
+    (() => {
+      const params = new URLSearchParams(location.search);
+      const focus = Number(params.get('focus'));
+      const unlock = Number(params.get('unlock'));
+      if (unlock >= 2) {
+        const second = document.querySelector('.chapter[data-page="2"]');
+        if (second) {
+          second.classList.remove('locked');
+          second.querySelector('.veil')?.remove();
+          const state = second.querySelector('.state');
+          if (state) state.innerHTML = '<b>✉</b>打开';
+        }
+      }
+      if (focus === 2) {
+        const veil = document.createElement('div');
+        veil.style.cssText = 'position:fixed;z-index:1200;inset:0;background:#fff;opacity:1;transition:opacity 1.35s ease;pointer-events:none';
+        document.body.appendChild(veil);
+        setTimeout(() => {
+          image.src = 'chapter-wall-assets/page-02.jpg';
+          dialog.showModal();
+          requestAnimationFrame(() => { veil.style.opacity = '0'; });
+          setTimeout(() => veil.remove(), 1450);
+        }, 260);
+      }
+    })();
+  </script>
+</body>
+</html>

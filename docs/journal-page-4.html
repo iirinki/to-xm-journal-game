@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5" />
+  <title>To XM 致小满 · 第四页</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff;color:#403532}
+    body{font-family:"KaiTi","STKaiti","FangSong",serif;user-select:none;-webkit-user-select:none}
+    button{font:inherit;color:inherit}
+    #game{width:100%;height:100%;display:grid;place-items:center;background:#fff}
+    #scene{position:relative;width:min(100vw,177.777vh);height:min(100vh,56.25vw);aspect-ratio:16/9;overflow:hidden;background:#fff;animation:wake .8s ease both}
+    .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+    #gapBtn{position:absolute;z-index:8;left:23.5%;top:84.8%;width:15%;height:5.5%;border:0;background:transparent;cursor:pointer;transform:rotate(-2deg)}
+    #gapBtn::after{content:"";position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,255,210,.18),rgba(255,255,210,0) 70%);opacity:.25;animation:pulse 2.2s ease-in-out infinite}
+    #overlay{position:absolute;z-index:20;inset:0;background:rgba(255,255,255,.36);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .45s ease}
+    #overlay.open{opacity:1;pointer-events:auto}
+    #note{position:absolute;z-index:22;left:50%;top:50%;width:min(55%,720px);aspect-ratio:1;transform:translate(-50%,-46%) scale(.84) rotate(-1deg);opacity:0;background:url("chapter-wall-assets/journal-page-4-note.jpg") center / contain no-repeat;filter:drop-shadow(0 22px 28px rgba(45,35,30,.22));transition:opacity .55s ease,transform .62s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+    #overlay.open #note{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-1deg)}
+    #nextBtn{position:absolute;z-index:25;right:8%;bottom:7%;border:0;padding:10px 18px;background:rgba(244,238,224,.94);box-shadow:0 7px 16px rgba(49,36,30,.2);color:#7e4146;cursor:pointer;opacity:0;transform:translateY(18px) rotate(1deg);pointer-events:none;transition:opacity .65s ease,transform .65s ease}
+    #nextBtn.visible{opacity:1;transform:translateY(0) rotate(1deg);pointer-events:auto}
+    #chapter5{position:absolute;z-index:40;inset:0;background:#fff;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity 1s ease}
+    #chapter5.show{opacity:1;pointer-events:auto}
+    #chapter5 .cover{width:100%;height:100%;background:url("chapter-wall-assets/page-05.jpg") center / contain no-repeat}
+    #wipe{position:absolute;z-index:35;inset:0;background:#fff;opacity:0;filter:blur(20px);pointer-events:none;transition:opacity 1s ease,filter 1s ease}
+    #wipe.on{opacity:1;filter:blur(0)}
+    @keyframes wake{from{opacity:.35;filter:blur(7px)}to{opacity:1;filter:blur(0)}}
+    @keyframes pulse{50%{opacity:.55;transform:scale(1.05)}}
+  </style>
+</head>
+<body>
+  <main id="game">
+    <section id="scene" aria-label="第四页互动手账">
+      <img class="bg" src="chapter-wall-assets/journal-page-4-main.jpg" alt="第四页手账主页面" draggable="false">
+      <button id="gapBtn" aria-label="打开左页下方缝隙"></button>
+      <div id="overlay" aria-label="弹出的纸张">
+        <div id="note"></div>
+      </div>
+      <button id="nextBtn">进入下一页</button>
+      <div id="wipe"></div>
+      <div id="chapter5"><div class="cover" aria-label="第五章封面"></div></div>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const $=s=>document.querySelector(s);
+      let timer=null;
+      $('#gapBtn').onclick=()=>{
+        $('#overlay').classList.add('open');
+        clearTimeout(timer);
+        timer=setTimeout(()=>$('#nextBtn').classList.add('visible'),5000);
+      };
+      $('#nextBtn').onclick=()=>{
+        $('#wipe').classList.add('on');
+        setTimeout(()=>{location.href='journal-page-5.html'+location.search},900);
+      };
+    })();
+  </script>
+</body>
+</html>
